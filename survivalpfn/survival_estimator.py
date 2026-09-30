@@ -168,7 +168,7 @@ class SurvivalEstimator:
         self.calibrate_T_batch_size = calibrate_T_batch_size
 
         # The maximum number of features to use for the model. If the number of features are
-        # larger than this value, the model will apply PCA to reduce the dimensionality.
+        # larger than this value, the model will apply truncated SVD to reduce the dimensionality.
         self.max_feature_size = None
         self.x_dim_imputer = None
         self.x_dim_transformer = (
@@ -273,9 +273,6 @@ class SurvivalEstimator:
 
         if "model_type" not in config or config["model_type"] == "tabdpt":
             self.max_feature_size = config["model"]["max_num_features"] - 1
-            self.x_dim_transformer = TruncatedSVD(
-                n_components=self.max_feature_size, algorithm="arpack"
-            )
 
     @torch.no_grad()
     def _predict_distribution(
@@ -427,6 +424,10 @@ class SurvivalEstimator:
         """
         Fit the model using the provided data.
 
+        Covariates exceeding the model's feature capacity are imputed and reduced
+        with truncated SVD fitted to this context. ARPACK requires at least two
+        context rows and two non-empty feature columns for dimensionality reduction.
+
         Args:
             X (np.ndarray): The covariate data with shape [N, D].
             delta (np.ndarray): The event indicator data with shape [N], where 1 indicates the event occurred and 0 indicates censoring.
@@ -438,11 +439,20 @@ class SurvivalEstimator:
         self.load_model()
 
         self._raw_feature_dim = X.shape[1]
+        self.x_dim_imputer = None
+        self.x_dim_transformer = FunctionTransformer()
 
         # set the x_dim_transform and transform the data
         if self.max_feature_size is not None and X.shape[1] > self.max_feature_size:
             self.x_dim_imputer = SimpleImputer(strategy="median")
             X = self.x_dim_imputer.fit_transform(X)
+            # ARPACK requires fewer components than both matrix dimensions.
+            n_components = min(self.max_feature_size, min(X.shape) - 1)
+            if n_components < 1:
+                raise ValueError(
+                    "Feature reduction requires at least two context rows and two non-empty feature columns."
+                )
+            self.x_dim_transformer = TruncatedSVD(n_components=n_components, algorithm="arpack")
             X = self.x_dim_transformer.fit_transform(X)
 
         self.X_train = X
