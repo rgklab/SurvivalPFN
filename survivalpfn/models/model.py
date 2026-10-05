@@ -100,13 +100,12 @@ class TabDPTLongContextModel(nn.Module):
         x_src: torch.Tensor,
         y_src: torch.Tensor,
         return_log_act_norms: bool = False,
-    ) -> torch.Tensor:
+    ) -> torch.Tensor | tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        """Predict query rows, optionally returning activation norms."""
         context_length = y_src.shape[0]
 
         x_src = normalize_data(x_src, -1 if self.training else context_length)
-        x_src = clip_outliers(
-            x_src, -1 if self.training else context_length, n_sigma=10
-        )
+        x_src = clip_outliers(x_src, -1 if self.training else context_length, n_sigma=10)
         x_src = torch.nan_to_num(x_src, nan=0)
 
         x_src = self.xnorm(self.encoder(x_src))
@@ -115,22 +114,20 @@ class TabDPTLongContextModel(nn.Module):
         src = torch.cat([train_x, x_src[context_length:]], 0)
 
         log_act_norms = {}
-        log_act_norms["y"] = torch.norm(y_src, dim=-1).mean()
-        log_act_norms["x"] = torch.norm(x_src, dim=-1).mean()
+        if return_log_act_norms:
+            log_act_norms["y"] = torch.norm(y_src, dim=-1).mean()
+            log_act_norms["x"] = torch.norm(x_src, dim=-1).mean()
 
         for layer_idx, layer in enumerate(self.transformer_encoder):
-            if layer_idx in [0, 1, 3, 6, 9]:
+            if return_log_act_norms and layer_idx in [0, 1, 3, 6, 9]:
                 log_act_norms[f"layer_{layer_idx}"] = torch.norm(src, dim=-1).mean()
             src = layer(src, context_length)
 
-        pred = self.head(src)
+        pred = self.head(src[context_length:])
 
-        # NOTE: some trick in the previous TabDPT paper, discard this should not affect the performance
-        # pred = 30 * torch.tanh(pred / (7.5 * src.size(-1) ** 0.5))
         if return_log_act_norms:
-            return pred[context_length:], log_act_norms
-        else:
-            return pred[context_length:]
+            return pred, log_act_norms
+        return pred
 
     @classmethod
     def load(cls, model_state, config):
