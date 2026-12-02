@@ -133,13 +133,19 @@ The dataset groups are defined in `survivalpfn.inference.paper` as `PAPER_VALIDA
 
 ## Training
 
-Install the training dependencies from a repository checkout:
+Install the training extra for a published release:
+
+```bash
+python -m pip install 'survivalpfn[train]'
+```
+
+To install from a repository checkout:
 
 ```bash
 python -m pip install '.[train]'
 ```
 
-This supports synthetic training and checkpointing by training loss. For the paper's validation preset, install `.[train,benchmark]` and make the paper validation datasets available.
+The installed command is `survivalpfn-train`. From a checkout, `python -m survivalpfn.train` accepts the same options. For the paper's validation preset, install `.[train,benchmark]` from a checkout and make the paper validation datasets available.
 
 The default training config reproduces the released checkpoint:
 
@@ -152,13 +158,15 @@ The default training config reproduces the released checkpoint:
 Train from scratch:
 
 ```bash
-python train.py +experiment=default
+survivalpfn-train +experiment=default
 ```
 
 Run a short local smoke test:
 
 ```bash
-python train.py +experiment=simple trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
+survivalpfn-train +experiment=simple \
+  trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 \
+  trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
 ```
 
 Set `default_device=cuda:0` to train on one GPU or `default_device=cpu` for local CPU smoke tests.
@@ -166,13 +174,23 @@ Set `default_device=cuda:0` to train on one GPU or `default_device=cpu` for loca
 Create a resumable local smoke checkpoint:
 
 ```bash
-python train.py +experiment=simple +callbacks@callbacks.checkpoint=checkpoint callbacks.checkpoint.monitor=train_loss callbacks.checkpoint.checkpoint_dir_name=readme_resume_smoke trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
+survivalpfn-train +experiment=simple +callbacks@callbacks.checkpoint=checkpoint \
+  callbacks.checkpoint.monitor=train_loss \
+  callbacks.checkpoint.checkpoint_dir_name=readme_resume_smoke \
+  trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 \
+  trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
 ```
 
 Resume from that checkpoint:
 
 ```bash
-python train.py +experiment=simple trainer.max_epochs=2 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu resume_training=enabled resume_training.checkpoint_path=output/checkpoints/readme_resume_smoke/latest.pt
+survivalpfn-train +experiment=simple +callbacks@callbacks.checkpoint=checkpoint \
+  callbacks.checkpoint.monitor=train_loss \
+  callbacks.checkpoint.checkpoint_dir_name=readme_resume_smoke \
+  trainer.max_epochs=2 trainer.num_model_updates=1 trainer.num_agg=1 \
+  trainer.batch_size=4 num_workers=0 compile=false default_device=cpu \
+  resume_training=enabled \
+  resume_training.checkpoint_path=output/checkpoints/readme_resume_smoke/latest.pt
 ```
 
 ## Reproducing the Results
@@ -196,12 +214,13 @@ survivalpfn/
   models/                    In-context transformer model and checkpoint loading
   prior/                     Synthetic survival priors and TabDPT-style table generation
   callbacks/                 Training callbacks
+  conf/                      Hydra training configuration
+  train.py                   Training command
   inference/
     data/                    Dataset loaders
     evaluate.py              SurvivalPFN dataset evaluation CLI
     paper.py                 Benchmark dataset groups and result schemas
     paper_results.py         Offline plotting for benchmark tables
-conf/                        Hydra training configuration
 results/paper/               Frozen benchmark result table
 tests/                       Unit and smoke tests
 ```
@@ -219,7 +238,7 @@ pytest -q tests/test_datasets.py
 pytest --integration -k "training or priors or time_transform"
 python examples/quickstart.py
 python -m survivalpfn.inference.paper_results --results results/paper/benchmark_results.csv --outdir output/plots
-python train.py +experiment=simple trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
+python -m survivalpfn.train +experiment=simple trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
 ```
 
 ## Citation

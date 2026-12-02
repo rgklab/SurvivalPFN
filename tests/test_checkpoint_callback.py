@@ -7,7 +7,7 @@ import torch
 
 from survivalpfn.callbacks import CallbackContext, Checkpoint
 from survivalpfn.callbacks.eval import EvalSurvival
-from train import _order_callbacks
+from survivalpfn.train import _order_callbacks
 
 
 def test_training_imports_without_benchmark_dependencies():
@@ -17,7 +17,7 @@ def test_training_imports_without_benchmark_dependencies():
         for dependency in ("h5py", "SurvSet", "SurvivalEVAL"):
             sys.modules[dependency] = None
 
-        import train
+        import survivalpfn.train as train
 
         assert "survivalpfn.inference.data" not in sys.modules
         try:

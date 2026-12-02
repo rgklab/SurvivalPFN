@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 
 import pytest
 import torch
@@ -50,8 +51,9 @@ def _small_kitchen_sink_overrides() -> list[str]:
 
 def _train_cmd(*overrides: str, device: str = "cpu") -> list[str]:
     return [
-        "python",
-        "train.py",
+        sys.executable,
+        "-m",
+        "survivalpfn.train",
         "+experiment=simple",
         *_small_training_overrides(device=device),
         *overrides,

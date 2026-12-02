@@ -69,9 +69,15 @@ Issues = "https://github.com/rgklab/SurvivalPFN/issues"
 Paper = "https://arxiv.org/abs/2605.15488"
 Checkpoint = "https://huggingface.co/shi-ang/SurvivalPFN"
 
+[project.scripts]
+survivalpfn-train = "survivalpfn.train:main"
+
 [tool.setuptools.packages.find]
 include = ["survivalpfn*"]
 exclude = ["conf*", "examples*", "results*", "tests*"]
+
+[tool.setuptools.package-data]
+"survivalpfn.conf" = ["*.yaml", "*/*.yaml"]
 
 [tool.isort]
 skip = [

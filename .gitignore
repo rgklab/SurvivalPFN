@@ -16,7 +16,7 @@ output/
 outputs/
 logs/
 wandb/
-!conf/wandb/
+!/survivalpfn/conf/wandb/
 notebook_output*
 **/temp/**
 **/.temp**
