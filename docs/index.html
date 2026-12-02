@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SurvivalPFN uses in-context learning to predict event-time distributions from right-censored data. Explore the NeurIPS 2026 paper, benchmark, code, and model weights.">
+  <title>SurvivalPFN: Amortized Bayesian Survival Prediction via In-Context Learning</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #faf9f5;
+      --ink: #202824;
+      --muted: #4c5952;
+      --accent: #215951;
+      --rule: #d9ddd5;
+      --serif: Georgia, 'Times New Roman', serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+      font: 1rem/1.65 system-ui, sans-serif;
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.22em;
+    }
+
+    a:hover { text-decoration-thickness: 0.12em; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      z-index: 1;
+      padding: 0.5rem 1rem;
+      background: var(--background);
+      transform: translateY(calc(-100% - 2rem));
+    }
+
+    .skip-link:focus { transform: none; }
+
+    .container {
+      width: min(100% - 2rem, 64rem);
+      margin-inline: auto;
+    }
+
+    .site-header { border-bottom: 1px solid var(--rule); }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+    }
+
+    .site-name {
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      letter-spacing: -0.035em;
+    }
+
+    .site-nav ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem clamp(0.65rem, 2.5vw, 1.4rem);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .site-nav a {
+      display: flex;
+      align-items: center;
+      min-height: 3.5rem;
+      padding-top: 2px;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .site-nav a:hover { color: var(--accent); }
+
+    .site-nav a[aria-current] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .site-nav a:focus-visible { outline-offset: 1px; }
+
+    .hero {
+      padding-block: clamp(3rem, 7vw, 5rem) clamp(2rem, 5vw, 3.5rem);
+      text-align: center;
+    }
+
+    .venue {
+      margin: 0 0 0.8rem;
+      color: var(--accent);
+      font-size: 0.83rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 400;
+    }
+
+    .hero h1 {
+      font-size: clamp(3.2rem, 8.5vw, 6rem);
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+
+    .hero h1 span {
+      display: block;
+      margin-top: 0.55em;
+      font-size: clamp(1.4rem, 3.5vw, 2.125rem);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+
+    .authors, .affiliations, .resources ul {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0;
+      list-style: none;
+    }
+
+    .authors {
+      gap: 0.15rem 1.15rem;
+      margin: 1.5rem auto 0.35rem;
+    }
+
+    .affiliations {
+      gap: 0.05rem 1rem;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    sup {
+      margin-inline-end: 0.2em;
+      line-height: 0;
+    }
+
+    .authors sup {
+      margin-inline: 0.15em 0;
+      color: var(--accent);
+    }
+
+    .resources ul {
+      gap: 0.4rem 0.55rem;
+      margin: 1.45rem 0 0;
+    }
+
+    .resources a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 0.3rem;
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .resources .primary {
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .resources .primary:hover { text-decoration: underline; }
+
+    .view { scroll-margin-top: 8rem; }
+
+    .view:not(#home), .home-section {
+      padding-block: clamp(1.8rem, 4vw, 2.8rem);
+    }
+
+    .home-section { border-top: 1px solid var(--rule); }
+
+    .view > h1, h2 {
+      margin-bottom: 0.65rem;
+      font-size: clamp(1.9rem, 4vw, 2.5rem);
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+    }
+
+    #method h2 {
+      margin-block: 1.35rem 0.35rem;
+      font-size: 1.35rem;
+      line-height: 1.25;
+    }
+
+    section p {
+      margin: 0 0 0.8rem;
+    }
+
+    figure { margin: 0; }
+
+    .overview { margin-top: 1.45rem; }
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figcaption {
+      margin-top: 0.6rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .benchmark-figure {
+      width: min(100%, 42rem);
+      margin-top: 1.45rem;
+    }
+
+    .benchmark-figure img, .prediction-plots img, .dataset-figure img {
+      padding: clamp(0.35rem, 1vw, 0.75rem);
+      border: 1px solid var(--rule);
+      border-radius: 0.3rem;
+      background: #fff;
+    }
+
+    .prediction-plots {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .benchmark-setup {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem clamp(1.5rem, 5vw, 3rem);
+      margin-top: 1.25rem;
+    }
+
+    #evaluation h2 { font-size: clamp(1.5rem, 3vw, 1.9rem); }
+
+    .dataset-figure { margin-top: 0.85rem; }
+
+    .benchmark-section {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--rule);
+    }
+
+    .benchmark-note, .model-names {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .model-families { margin: 0; }
+
+    .model-families > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(5rem, 28%);
+      gap: 0.15rem 0.65rem;
+      padding-block: 0.6rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .model-families dt { font-weight: 600; }
+
+    .model-families dd { margin: 0; }
+
+    .model-names { grid-column: 1 / -1; }
+
+    .model-count {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .model-bar {
+      flex: 1;
+      height: 0.4rem;
+      background: var(--rule);
+      border-radius: 0.2rem;
+    }
+
+    .model-bar::before {
+      display: block;
+      width: calc(var(--count) * 12.5%);
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      content: '';
+    }
+
+    .rank-chart {
+      overflow-x: auto;
+      padding: 0.5rem;
+      border: 1px solid var(--rule);
+      border-radius: 0.3rem;
+      background: #fff;
+    }
+
+    .rank-chart img { min-width: 44rem; }
+
+    .rank-scroll-note { display: none; }
+
+    .faq {
+      margin: 1.2rem 0 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    details { border-bottom: 1px solid var(--rule); }
+
+    summary {
+      padding-block: 0.7rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem 1.25rem;
+      border: 1px solid var(--rule);
+      border-radius: 0.3rem;
+      background: #fff;
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 40rem) {
+      .prediction-plots { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 47rem) {
+      .benchmark-setup { grid-template-columns: 1fr; }
+      .rank-scroll-note { display: inline; }
+    }
+
+    @media (max-width: 36rem) {
+      .site-nav {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+        padding-top: 0.65rem;
+      }
+
+      .site-nav a { min-height: 2.75rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="site-nav container" aria-label="Project pages">
+      <span class="site-name">SurvivalPFN</span>
+      <ul role="list">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#method">Method</a></li>
+        <li><a href="#evaluation">Evaluation</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" class="container" tabindex="-1">
+    <section class="view" id="home" aria-labelledby="home-title">
+      <header class="hero">
+        <p class="venue">NeurIPS 2026</p>
+        <h1 id="home-title" tabindex="-1">SurvivalPFN
+          <span>Amortized Bayesian Survival Prediction via In-Context Learning</span>
+        </h1>
+        <ul class="authors" aria-label="Authors" role="list">
+          <li>Shi-ang Qi<sup>1</sup></li>
+          <li>Vahid Balazadeh<sup>1,2</sup></li>
+          <li>Michael Cooper<sup>1,2</sup></li>
+          <li>Russell Greiner<sup>3,4</sup></li>
+          <li>Rahul G. Krishnan<sup>1,2</sup></li>
+        </ul>
+        <ul class="affiliations" aria-label="Affiliations" role="list">
+          <li><sup>1</sup>Vector Institute</li>
+          <li><sup>2</sup>University of Toronto</li>
+          <li><sup>3</sup>University of Alberta</li>
+          <li><sup>4</sup>Alberta Machine Intelligence Institute</li>
+        </ul>
+        <nav class="resources" aria-label="Paper resources">
+          <ul role="list">
+            <li><a class="primary" href="https://openreview.net/forum?id=bJ348fNOVg#discussion">Paper and discussion</a></li>
+            <li><a href="https://github.com/rgklab/SurvivalPFN">Code</a></li>
+            <li><a href="https://huggingface.co/shi-ang/SurvivalPFN">Model weights</a></li>
+            <li><a href="https://arxiv.org/abs/2605.15488">arXiv preprint</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <section class="home-section" aria-labelledby="overview-title">
+        <h2 id="overview-title">Overview</h2>
+        <p>Survival analysis estimates how long it takes for an event to occur. In <strong>right-censored data</strong>, follow-up ends before the event is observed for some cases. For those cases, the observed time gives a lower bound on the event time.</p>
+        <p>Traditional survival models and deep learning methods typically need to be fitted to each new dataset. Repeated fitting and hyperparameter tuning can take substantial time and compute, especially when new data arrives frequently and resources for retraining are limited.</p>
+        <p>SurvivalPFN shifts training to an offline pretraining stage. To make predictions, give the pretrained model a right-censored dataset as context and the features of new cases. It returns an event-time distribution for each case in a single forward pass without dataset-specific training or tuning.</p>
+        <p>Across 71 held-out datasets, SurvivalPFN achieved the best overall median rank among 21 methods while running close to the fastest baseline. <a href="#evaluation">See the evaluation</a>.</p>
+        <figure class="overview">
+          <img src="figures/overview.webp" width="1800" height="799" loading="lazy" alt="Diagram comparing conventional survival analysis, which fits an estimator to each dataset, with SurvivalPFN, which pretrains on synthetic data and uses real observations as context to predict survival curves.">
+          <figcaption>Dataset-specific model fitting (left) and SurvivalPFN’s offline training and test-time inference (right). <a href="figures/overview.webp">View full-size overview</a></figcaption>
+        </figure>
+      </section>
+
+      <section class="home-section" aria-labelledby="citation-title">
+        <h2 id="citation-title">Citation</h2>
+        <pre><code>@inproceedings{qi2026survivalpfn,
+  title     = {{SurvivalPFN}: Amortized Bayesian Survival Prediction via In-Context Learning},
+  author    = {Qi, Shi-ang and Balazadeh, Vahid and Cooper, Michael and Greiner, Russell and Krishnan, Rahul G.},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=bJ348fNOVg}
+}</code></pre>
+      </section>
+    </section>
+
+    <section class="view" id="method" aria-labelledby="method-title">
+      <h1 id="method-title" tabindex="-1">Method</h1>
+      <p>SurvivalPFN uses a prior-data fitted network to approximate the Bayesian posterior predictive distribution of event times from right-censored observations.</p>
+      <figure class="overview">
+        <img src="figures/overview.webp" width="1800" height="799" loading="lazy" alt="Diagram comparing conventional survival analysis, which fits an estimator to each dataset, with SurvivalPFN, which pretrains on synthetic data and uses real observations as context to predict survival curves.">
+        <figcaption>Dataset-specific model fitting (left) and SurvivalPFN’s offline training and test-time inference (right). <a href="figures/overview.webp">View full-size overview</a></figcaption>
+      </figure>
+      <h2>Offline pretraining</h2>
+      <p>Each training task starts by drawing a simulator from a prior over right-censored data-generating processes. Random tabular generators produce the covariates, and separate mechanisms generate event and censoring times.</p>
+      <h3 id="prior-assumptions">Identifiability assumptions</h3>
+      <ul>
+        <li><strong>Conditional independent censoring.</strong>
+          <math aria-label="E is independent of C given X">
+            <mi>E</mi><mo>⫫</mo><mi>C</mi><mo>∣</mo><mi>X</mi>
+          </math>
+        </li>
+        <li><strong>Positivity.</strong>
+          <math aria-label="The probability that C is at least t given X equals x is positive for all t in the time range of interest">
+            <mi mathvariant="normal">Pr</mi><mo>(</mo><mi>C</mi><mo>≥</mo><mi>t</mi><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>)</mo><mo>&gt;</mo><mn>0</mn><mo>,</mo>
+            <mo>∀</mo><mi>t</mi><mo>∈</mo><mi>𝒯</mi>
+          </math>
+        </li>
+      </ul>
+      <p><var>E</var> and <var>C</var> are event and censoring times, <var>X</var> denotes covariates, and 𝒯 is the time range of interest.</p>
+      <p>The paper compares four priors for generating times. They use direct outputs from random neural networks, smooth monotone transformations of noise, Weibull or log-normal mixtures, or a combination of those generators. The default checkpoint uses the smooth survival-distribution prior. The simulator also varies the censoring rate and mechanism, including random cutoffs, a shared study end date, and censoring that depends on the covariates.</p>
+      <p>Each context row contains covariates, the earlier of the event and censoring times, and an indicator of which came first. For a held-out case, the transformer receives the covariates and a flag requesting either the event-time or censoring-time distribution. The simulator supplies the corresponding underlying time, and training minimizes the negative log probability assigned to the time bin containing it.</p>
+      <figure class="overview">
+        <img src="figures/survivalpfn-training.webp" width="1800" height="889" loading="lazy" alt="Training diagram showing an identifiable survival simulator generating a synthetic table. Held-out queries attend to context rows to predict a time distribution, which is scored with a likelihood loss.">
+        <figcaption><strong>Figure 3. Training SurvivalPFN.</strong> The bars illustrate how the observed context shifts the posterior weight among plausible simulators. <a href="figures/survivalpfn-training.webp">View full-size training figure</a></figcaption>
+      </figure>
+      <h2 id="in-context-prediction">In-context prediction</h2>
+      <p>The context contains covariates, observed times, and event indicators from the target dataset. Each query supplies a new case’s covariates and sets the query indicator to 1 to request an event-time distribution. The pretrained model processes the context and queries in a single forward pass.</p>
+      <p>The model assigns probability to time bins. At a bin boundary, the probability of remaining event-free is the sum of the probabilities in the later bins.</p>
+      <figure class="overview">
+        <div class="prediction-plots">
+          <img src="figures/event-time-example.png" width="1007" height="648" loading="lazy" alt="Five three-month event-time bins have probabilities of 10%, 20%, 25%, 25%, and 20%. The three bins after month six are highlighted.">
+          <img src="figures/survival-curve-example.png" width="1007" height="648" loading="lazy" alt="The survival curve steps down from 100% at baseline to 70% at month six and 0% at month fifteen.">
+        </div>
+        <figcaption><strong>Illustrative prediction.</strong> The three bins after month six contain 25% + 25% + 20% of the event-time probability. The survival probability at six months is therefore 70%.</figcaption>
+      </figure>
+    </section>
+
+    <section class="view" id="evaluation" aria-labelledby="benchmark-title">
+      <h1 id="benchmark-title" tabindex="-1">Evaluation</h1>
+      <div class="benchmark-setup">
+        <section aria-labelledby="datasets-title">
+          <h2 id="datasets-title">91 datasets</h2>
+          <p><strong>71 held out</strong> · 20 for checkpoint selection</p>
+          <p class="benchmark-note">Ten 70/30 train/test splits per held-out dataset.</p>
+          <figure class="dataset-figure">
+            <img src="figures/benchmark-datasets.webp" width="1200" height="843" loading="lazy" alt="Dataset size is 48% small, 37% medium, and 14% large. Censoring rate is 20% low, 43% medium, and 37% high. Survival tail is 46% short, 41% medium, and 13% long.">
+            <figcaption>67 datasets from SurvSet and 24 from textbooks, papers, and public software packages.</figcaption>
+          </figure>
+        </section>
+        <section aria-labelledby="models-title">
+          <h2 id="models-title">21 models</h2>
+          <dl class="model-families">
+            <div style="--count: 2">
+              <dt>Tabular foundation</dt>
+              <dd class="model-count"><span class="model-bar" aria-hidden="true"></span>2</dd>
+              <dd class="model-names">SurvivalPFN, StaticSurvivalTFM</dd>
+            </div>
+            <div style="--count: 3">
+              <dt>Classical survival</dt>
+              <dd class="model-count"><span class="model-bar" aria-hidden="true"></span>3</dd>
+              <dd class="model-names">CoxPH, CoxNet, cSVR</dd>
+            </div>
+            <div style="--count: 3">
+              <dt>Tree-based</dt>
+              <dd class="model-count"><span class="model-bar" aria-hidden="true"></span>3</dd>
+              <dd class="model-names">GB, CWGB, RSF</dd>
+            </div>
+            <div style="--count: 8">
+              <dt>Discrete-time neural</dt>
+              <dd class="model-count"><span class="model-bar" aria-hidden="true"></span>8</dd>
+              <dd class="model-names">DeepHit, DeepSurv, MTLR, Nnet-survival, CoxTime, IWSG, CQRNN, BNN-MTLR</dd>
+            </div>
+            <div style="--count: 5">
+              <dt>Continuous-time neural</dt>
+              <dd class="model-count"><span class="model-bar" aria-hidden="true"></span>5</dd>
+              <dd class="model-names">DSM, SuMoNet, SurvivalMDN, DeepAFT-Weibull, DeepAFT-Loglogistic</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <section class="benchmark-section" aria-labelledby="metric-ranks-title">
+        <h2 id="metric-ranks-title">Performance by metric</h2>
+        <p>SurvivalPFN ranked first overall and was among the leading models on integrated Brier score, median-time error, and log-rank reliability.</p>
+        <figure>
+          <div class="rank-chart" role="region" aria-label="Model rank chart, scrollable on narrow screens" tabindex="0">
+            <img src="figures/benchmark-metric-ranks.webp" width="2000" height="1429" loading="lazy" alt="Median ranks for all 21 models, overall and on integrated Brier score, concordance index, D-calibration, median-time mean absolute error, and log-rank reliability. SurvivalPFN's rank is marked by a red star in each panel.">
+          </div>
+          <figcaption>Median ranks across 71 held-out datasets, with 95% bootstrap confidence intervals. Farther right is better. <span class="rank-scroll-note">Scroll across for all metrics.</span> <a href="figures/benchmark-metric-ranks.webp">View full-size results</a></figcaption>
+        </figure>
+        <p class="benchmark-note"><strong>IBS</strong> Integrated Brier score · <strong>CI</strong> Concordance index · <strong>MAE</strong> Median-time mean absolute error</p>
+      </section>
+
+      <section class="benchmark-section" aria-labelledby="runtime-title">
+        <h2 id="runtime-title">Runtime vs. rank</h2>
+        <p>SurvivalPFN ran close to CoxNet, the fastest baseline.</p>
+        <figure class="benchmark-figure">
+          <img src="figures/runtime-vs-rank.png" width="1200" height="935" loading="lazy" alt="Scatter plot of median rank against total runtime on a log scale. SurvivalPFN has the best median rank and is among the fastest methods, with CoxNet farther left.">
+          <figcaption>Runtime includes dataset-specific training and inference, with hyperparameter tuning excluded for neural methods. <a href="figures/runtime-vs-rank.png">View full-size plot</a></figcaption>
+        </figure>
+      </section>
+    </section>
+
+    <section class="view" id="faq" aria-labelledby="faq-title">
+      <h1 id="faq-title" tabindex="-1">FAQ</h1>
+      <div class="faq">
+        <details>
+          <summary>What does right censoring mean?</summary>
+          <p>For a right-censored case, the event had yet to occur when follow-up ended. The recorded time gives a lower bound on the event time.</p>
+        </details>
+        <details>
+          <summary>What data do I need to make predictions?</summary>
+          <p>The context dataset needs covariates, observed times, and event indicators. For each new case, provide its covariates to obtain an event-time distribution.</p>
+        </details>
+        <details>
+          <summary>Does the model handle dependent censoring?</summary>
+          <p>SurvivalPFN assumes that event and censoring times are independent given the measured covariates. If they remain dependent after accounting for those covariates, identifying the event-time distribution generally requires additional assumptions about the dependence.</p>
+        </details>
+        <details>
+          <summary>How can I run SurvivalPFN?</summary>
+          <p>Follow the <a href="https://github.com/rgklab/SurvivalPFN#quick-inference">GitHub quickstart</a> to run inference with the <a href="https://huggingface.co/shi-ang/SurvivalPFN">released checkpoint</a>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const main = document.getElementById('main');
+    const views = Array.from(main.querySelectorAll('.view'));
+    const pageLinks = document.querySelectorAll('.site-nav a');
+
+    function showView(moveFocus = false) {
+      const target = document.getElementById(window.location.hash.slice(1));
+      const view = target?.closest('.view') ?? views[0];
+
+      for (const section of views) section.hidden = section !== view;
+      for (const link of pageLinks) {
+        if (link.hash === `#${view.id}`) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      }
+
+      if (!moveFocus) return;
+      if (target && target !== view && view.contains(target)) {
+        target.scrollIntoView();
+      } else {
+        window.scrollTo(0, 0);
+        view.querySelector('h1').focus({ preventScroll: true });
+      }
+    }
+
+    document.querySelector('.skip-link').addEventListener('click', event => {
+      event.preventDefault();
+      main.focus();
+    });
+    window.addEventListener('hashchange', () => showView(true));
+    showView();
+  </script>
+</body>
+</html>
