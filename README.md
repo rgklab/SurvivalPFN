@@ -133,6 +133,14 @@ The dataset groups are defined in `survivalpfn.inference.paper` as `PAPER_VALIDA
 
 ## Training
 
+Install the training dependencies from a repository checkout:
+
+```bash
+python -m pip install '.[train]'
+```
+
+This supports synthetic training and checkpointing by training loss. For the paper's validation preset, install `.[train,benchmark]` and make the paper validation datasets available.
+
 The default training config reproduces the released checkpoint:
 
 - survival-distribution prior
