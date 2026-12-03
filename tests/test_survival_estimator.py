@@ -1,5 +1,9 @@
+from pickle import UnpicklingError
+
 import numpy as np
+import pytest
 import torch
+from omegaconf import OmegaConf
 
 from survivalpfn.evaluation import nll_surv
 from survivalpfn.inference.evaluate import (
@@ -19,6 +23,24 @@ from survivalpfn.survival_estimator import (
 def test_survival_estimator_defaults_to_release_huggingface_checkpoint():
     estimator = SurvivalEstimator(device="cpu")
     assert estimator.model_path == DEFAULT_MODEL_REPO_ID
+
+
+@pytest.mark.parametrize("from_hub", [False, True])
+def test_estimator_rejects_legacy_pickle_checkpoint(monkeypatch, tmp_path, from_hub):
+    checkpoint = tmp_path / "legacy.pt"
+    torch.save({"cfg": OmegaConf.create({})}, checkpoint)
+    monkeypatch.setattr(
+        "survivalpfn.survival_estimator.download_from_hf_hub",
+        lambda *args, **kwargs: str(checkpoint),
+    )
+
+    estimator = SurvivalEstimator(
+        device="cpu",
+        model_path=DEFAULT_MODEL_REPO_ID if from_hub else str(checkpoint),
+        model_filename=checkpoint.name,
+    )
+    with pytest.raises(UnpicklingError, match="Weights only load failed"):
+        estimator.load_model()
 
 
 def test_evaluation_cli_defaults_to_release_huggingface_checkpoint():

@@ -251,8 +251,7 @@ class SurvivalEstimator:
                     "local_path": model_path,
                 }
 
-            # Load the model from the local path
-            ckpt = torch.load(model_path, weights_only=False, map_location="cpu")
+            ckpt = torch.load(model_path, weights_only=True, map_location="cpu")
             model_state = ckpt.get("model_state_dict", ckpt.get("model"))
             config = ckpt.get("model_config", ckpt.get("cfg"))
             if model_state is None or config is None:

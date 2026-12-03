@@ -1,6 +1,5 @@
 name: survivalpfn_cpu
 channels:
-  - pytorch
   - conda-forge
   - defaults
 dependencies:
@@ -8,8 +7,7 @@ dependencies:
   - python=3.11.8
   - scipy
   - tqdm
-  - pytorch==2.5.1
-  - cpuonly
+  - pytorch-cpu>=2.15,<3
   - scikit-learn
   - pandas
   - hydra-core

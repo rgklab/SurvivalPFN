@@ -4,6 +4,7 @@ from pathlib import Path
 from textwrap import dedent
 
 import torch
+from omegaconf import OmegaConf
 
 from survivalpfn.callbacks import CallbackContext, Checkpoint
 from survivalpfn.callbacks.eval import EvalSurvival
@@ -55,8 +56,8 @@ def _make_context(
 
 def test_checkpoint_uses_train_loss_by_default(tmp_path: Path):
     model = torch.nn.Linear(2, 1)
-    model.model_config = {"name": "dummy"}
-    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    model.model_config = OmegaConf.create({"name": "dummy"})
+    optimizer = torch.optim.AdamW(model.parameters(), betas=OmegaConf.create([0.9, 0.999]))
     checkpoint = Checkpoint(
         output_path=str(tmp_path),
         callback_name="checkpoint",
@@ -69,6 +70,9 @@ def test_checkpoint_uses_train_loss_by_default(tmp_path: Path):
 
     assert (tmp_path / "run" / "train_loss_epoch_0000.pt").exists()
     assert not (tmp_path / "run" / "train_loss_epoch_0001.pt").exists()
+    latest = torch.load(tmp_path / "run" / "latest.pt", weights_only=True)
+    assert latest["model_config"] == {"name": "dummy"}
+    assert latest["optimizer_state_dict"]["param_groups"][0]["betas"] == [0.9, 0.999]
 
 
 def test_checkpoint_can_monitor_validation_c_index(tmp_path: Path):

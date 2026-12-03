@@ -4,6 +4,8 @@ from datetime import datetime
 import torch
 import wandb
 
+from survivalpfn.models.loading import _to_plain_dict
+
 from .base import Callback
 
 
@@ -92,8 +94,8 @@ class Checkpoint(Callback):
                 "model_state_dict": getattr(
                     context.model, "_orig_mod", context.model
                 ).state_dict(),
-                "model_config": context.model.model_config,
-                "optimizer_state_dict": context.optimizer.state_dict(),
+                "model_config": _to_plain_dict(context.model.model_config),
+                "optimizer_state_dict": _to_plain_dict(context.optimizer.state_dict()),
                 "epoch": context.epoch,
                 "train_loss": context.train_loss,
                 "monitor": self.monitor,

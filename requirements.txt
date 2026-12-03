@@ -1,6 +1,6 @@
 scipy
 tqdm
-torch==2.5.1
+torch>=2.15,<3
 scikit-learn
 pandas
 hydra-core

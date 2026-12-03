@@ -102,6 +102,8 @@ By default, `SurvivalEstimator` downloads `survivalpfn_v0.1.pt` from [`shi-ang/S
 estimator = SurvivalEstimator(model_path="output/checkpoints/run/latest.pt", device="cuda:0")
 ```
 
+The estimator uses weights-only loading for local and downloaded checkpoints. The published checkpoint and checkpoints saved by the current trainer support this mode.
+
 ## Dataset Evaluation
 
 Evaluate SurvivalPFN on a single dataset:
