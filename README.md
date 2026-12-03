@@ -32,21 +32,35 @@ Shi-ang Qi, Vahid Balazadeh, Michael Cooper, Russell Greiner, and Rahul G. Krish
 
 ## Install
 
-CPU-only environment:
+SurvivalPFN requires Python 3.11 or later and PyTorch 2.15 or later. Install a published release for prediction.
+
+```bash
+python -m pip install survivalpfn
+```
+
+Install the training extra to use `survivalpfn-train`.
+
+```bash
+python -m pip install 'survivalpfn[train]'
+```
+
+From a repository checkout, use `python -m pip install .` for prediction or `python -m pip install '.[train]'` for training.
+
+Create the CPU-only repository environment.
 
 ```bash
 conda env create -f env-cpu.yaml
 conda activate survivalpfn_cpu
 ```
 
-GPU/CUDA environment:
+Create the CUDA repository environment.
 
 ```bash
 conda env create -f env.yaml
 conda activate survivalpfn_env
 ```
 
-or:
+You can also install the repository dependencies with `requirements.txt`.
 
 ```bash
 pip install -r requirements.txt
@@ -54,23 +68,10 @@ pip install -r requirements.txt
 
 ## Quick Inference
 
-Run the release-checkpoint quickstart:
-
-```bash
-python examples/quickstart.py
-```
-
-If CUDA is available, the same example runs on GPU:
-
-```bash
-python examples/quickstart.py --device cuda:0
-```
-
-The quickstart builds a tiny censored dataset, loads the Hugging Face checkpoint, predicts event-time distributions for held-out rows, and reports the concordance index (C-index) against the held-out labels:
+This example builds a small censored dataset, predicts event-time distributions with the public checkpoint, and reports the concordance index on held-out rows.
 
 ```python
 import numpy as np
-import torch
 from survivalpfn import SurvivalEstimator, harrell_concordance_index
 
 def make_tiny_censored_dataset(n_train=64, n_test=8, n_features=5, seed=0):
@@ -104,66 +105,11 @@ estimator = SurvivalEstimator(model_path="output/checkpoints/run/latest.pt", dev
 
 The estimator uses weights-only loading for local and downloaded checkpoints. The published checkpoint and checkpoints saved by the current trainer support this mode.
 
-## Dataset Evaluation
-
-Evaluate SurvivalPFN on a single dataset:
-
-```bash
-python -m survivalpfn.inference.evaluate --data PBC --n-exp 10 --seed 0 --device cpu --out output/pbc_survivalpfn.csv
-```
-
-By default the evaluator downloads the Hugging Face release checkpoint; pass `--model-path output/checkpoints/run/latest.pt` to score a local checkpoint instead.
-
-Two flags control how the numbers are computed:
-
-- `--metrics-backend` selects the metric implementation. `paper` (default) uses the exact [`SurvivalEVAL`](https://github.com/shi-ang/SurvivalEVAL) routines behind our reported results; `lightweight` uses local `lifelines`-based metrics with fewer dependencies.
-- `--preprocess true|false` toggles covariate imputation and scaling. It defaults to our evaluation protocol, which leaves covariates untouched for every dataset except MSKCC.
-
-Run a one-split smoke test over the checkpoint-selection datasets:
-
-```bash
-python -m survivalpfn.inference.evaluate --data paper-validation --fixed-split true --n-exp 1 --seed 0 --device cuda:0 --out output/validation_nexp1.csv
-```
-
-Run the full held-out benchmark protocol:
-
-```bash
-python -m survivalpfn.inference.evaluate --data paper-test --n-exp 10 --seed 0 --device cuda:0 --out output/survivalpfn_test.csv
-```
-
-The dataset groups are defined in `survivalpfn.inference.paper` as `PAPER_VALIDATION_DATASETS` and `PAPER_TEST_DATASETS`. The full held-out run includes large datasets and can take considerable wall time, so run it on a large-memory GPU rather than as an installation check.
+From a checkout, run `python examples/quickstart.py`. Add `--device cuda:0` to run on a CUDA GPU.
 
 ## Training
 
-Install the training extra for a published release:
-
-```bash
-python -m pip install 'survivalpfn[train]'
-```
-
-To install from a repository checkout:
-
-```bash
-python -m pip install '.[train]'
-```
-
-The installed command is `survivalpfn-train`. From a checkout, `python -m survivalpfn.train` accepts the same options. For the paper's validation preset, install `.[train,benchmark]` from a checkout and make the paper validation datasets available.
-
-The default training config reproduces the released checkpoint:
-
-- survival-distribution prior
-- lognormal time transform
-- NLL objective through `query_strategy=both`
-- fixed 70/30 context-query split
-- checkpoint selection by weighted average integrated Brier score
-
-Train from scratch:
-
-```bash
-survivalpfn-train +experiment=default
-```
-
-Run a short local smoke test:
+Run a short synthetic training job on CPU. From a checkout, `python -m survivalpfn.train` accepts the same options as `survivalpfn-train`.
 
 ```bash
 survivalpfn-train +experiment=simple \
@@ -194,6 +140,45 @@ survivalpfn-train +experiment=simple +callbacks@callbacks.checkpoint=checkpoint 
   resume_training=enabled \
   resume_training.checkpoint_path=output/checkpoints/readme_resume_smoke/latest.pt
 ```
+
+### Paper training preset
+
+From a checkout, install `.[train,benchmark]` and make the paper validation datasets available before running the paper preset.
+
+```bash
+survivalpfn-train +experiment=default
+```
+
+The preset uses the survival-distribution prior, lognormal time transform, `query_strategy=both`, a fixed 70/30 context-query split, and checkpoint selection by weighted average integrated Brier score.
+
+## Dataset Evaluation
+
+From a checkout with `.[benchmark]` installed and the benchmark datasets available, evaluate a single dataset.
+
+```bash
+python -m survivalpfn.inference.evaluate --data PBC --n-exp 10 --seed 0 --device cpu --out output/pbc_survivalpfn.csv
+```
+
+The evaluator downloads the Hugging Face release checkpoint by default. Pass `--model-path output/checkpoints/run/latest.pt` to score a local checkpoint.
+
+Two flags control how the numbers are computed:
+
+- `--metrics-backend` selects the metric implementation. `paper` (default) uses the exact [`SurvivalEVAL`](https://github.com/shi-ang/SurvivalEVAL) routines behind our reported results; `lightweight` uses local `lifelines`-based metrics with fewer dependencies.
+- `--preprocess true|false` toggles covariate imputation and scaling. It defaults to our evaluation protocol, which leaves covariates untouched for every dataset except MSKCC.
+
+Run a one-split smoke test over the checkpoint-selection datasets:
+
+```bash
+python -m survivalpfn.inference.evaluate --data paper-validation --fixed-split true --n-exp 1 --seed 0 --device cuda:0 --out output/validation_nexp1.csv
+```
+
+Run the full held-out benchmark protocol:
+
+```bash
+python -m survivalpfn.inference.evaluate --data paper-test --n-exp 10 --seed 0 --device cuda:0 --out output/survivalpfn_test.csv
+```
+
+The dataset groups are defined in `survivalpfn.inference.paper` as `PAPER_VALIDATION_DATASETS` and `PAPER_TEST_DATASETS`. The full held-out run includes large datasets and can take considerable wall time, so run it on a large-memory GPU rather than as an installation check.
 
 ## Reproducing the Results
 
