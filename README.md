@@ -32,21 +32,35 @@ Shi-ang Qi, Vahid Balazadeh, Michael Cooper, Russell Greiner, and Rahul G. Krish
 
 ## Install
 
-CPU-only environment:
+SurvivalPFN requires Python 3.11 or later and PyTorch 2.15 or later. Install a published release for prediction.
+
+```bash
+python -m pip install survivalpfn
+```
+
+Install the training extra to use `survivalpfn-train`.
+
+```bash
+python -m pip install 'survivalpfn[train]'
+```
+
+From a repository checkout, use `python -m pip install .` for prediction or `python -m pip install '.[train]'` for training.
+
+Create the CPU-only repository environment.
 
 ```bash
 conda env create -f env-cpu.yaml
 conda activate survivalpfn_cpu
 ```
 
-GPU/CUDA environment:
+Create the CUDA repository environment.
 
 ```bash
 conda env create -f env.yaml
 conda activate survivalpfn_env
 ```
 
-or:
+You can also install the repository dependencies with `requirements.txt`.
 
 ```bash
 pip install -r requirements.txt
@@ -54,23 +68,10 @@ pip install -r requirements.txt
 
 ## Quick Inference
 
-Run the release-checkpoint quickstart:
-
-```bash
-python examples/quickstart.py
-```
-
-If CUDA is available, the same example runs on GPU:
-
-```bash
-python examples/quickstart.py --device cuda:0
-```
-
-The quickstart builds a tiny censored dataset, loads the Hugging Face checkpoint, predicts event-time distributions for held-out rows, and reports the concordance index (C-index) against the held-out labels:
+This example builds a small censored dataset, predicts event-time distributions with the public checkpoint, and reports the concordance index on held-out rows.
 
 ```python
 import numpy as np
-import torch
 from survivalpfn import SurvivalEstimator, harrell_concordance_index
 
 def make_tiny_censored_dataset(n_train=64, n_test=8, n_features=5, seed=0):
@@ -102,15 +103,63 @@ By default, `SurvivalEstimator` downloads `survivalpfn_v0.1.pt` from [`shi-ang/S
 estimator = SurvivalEstimator(model_path="output/checkpoints/run/latest.pt", device="cuda:0")
 ```
 
+The estimator uses weights-only loading for local and downloaded checkpoints. The published checkpoint and checkpoints saved by the current trainer support this mode.
+
+From a checkout, run `python examples/quickstart.py`. Add `--device cuda:0` to run on a CUDA GPU.
+
+## Training
+
+Run a short synthetic training job on CPU. From a checkout, `python -m survivalpfn.train` accepts the same options as `survivalpfn-train`.
+
+```bash
+survivalpfn-train +experiment=simple \
+  trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 \
+  trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
+```
+
+Set `default_device=cuda:0` to train on one GPU or `default_device=cpu` for local CPU smoke tests.
+
+Create a resumable local smoke checkpoint:
+
+```bash
+survivalpfn-train +experiment=simple +callbacks@callbacks.checkpoint=checkpoint \
+  callbacks.checkpoint.monitor=train_loss \
+  callbacks.checkpoint.checkpoint_dir_name=readme_resume_smoke \
+  trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 \
+  trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
+```
+
+Resume from that checkpoint:
+
+```bash
+survivalpfn-train +experiment=simple +callbacks@callbacks.checkpoint=checkpoint \
+  callbacks.checkpoint.monitor=train_loss \
+  callbacks.checkpoint.checkpoint_dir_name=readme_resume_smoke \
+  trainer.max_epochs=2 trainer.num_model_updates=1 trainer.num_agg=1 \
+  trainer.batch_size=4 num_workers=0 compile=false default_device=cpu \
+  resume_training=enabled \
+  resume_training.checkpoint_path=output/checkpoints/readme_resume_smoke/latest.pt
+```
+
+### Paper training preset
+
+From a checkout, install `.[train,benchmark]` and make the paper validation datasets available before running the paper preset.
+
+```bash
+survivalpfn-train +experiment=default
+```
+
+The preset uses the survival-distribution prior, lognormal time transform, `query_strategy=both`, a fixed 70/30 context-query split, and checkpoint selection by weighted average integrated Brier score.
+
 ## Dataset Evaluation
 
-Evaluate SurvivalPFN on a single dataset:
+From a checkout with `.[benchmark]` installed and the benchmark datasets available, evaluate a single dataset.
 
 ```bash
 python -m survivalpfn.inference.evaluate --data PBC --n-exp 10 --seed 0 --device cpu --out output/pbc_survivalpfn.csv
 ```
 
-By default the evaluator downloads the Hugging Face release checkpoint; pass `--model-path output/checkpoints/run/latest.pt` to score a local checkpoint instead.
+The evaluator downloads the Hugging Face release checkpoint by default. Pass `--model-path output/checkpoints/run/latest.pt` to score a local checkpoint.
 
 Two flags control how the numbers are computed:
 
@@ -130,42 +179,6 @@ python -m survivalpfn.inference.evaluate --data paper-test --n-exp 10 --seed 0 -
 ```
 
 The dataset groups are defined in `survivalpfn.inference.paper` as `PAPER_VALIDATION_DATASETS` and `PAPER_TEST_DATASETS`. The full held-out run includes large datasets and can take considerable wall time, so run it on a large-memory GPU rather than as an installation check.
-
-## Training
-
-The default training config reproduces the released checkpoint:
-
-- survival-distribution prior
-- lognormal time transform
-- NLL objective through `query_strategy=both`
-- fixed 70/30 context-query split
-- checkpoint selection by weighted average integrated Brier score
-
-Train from scratch:
-
-```bash
-python train.py +experiment=default
-```
-
-Run a short local smoke test:
-
-```bash
-python train.py +experiment=simple trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
-```
-
-Set `default_device=cuda:0` to train on one GPU or `default_device=cpu` for local CPU smoke tests.
-
-Create a resumable local smoke checkpoint:
-
-```bash
-python train.py +experiment=simple +callbacks@callbacks.checkpoint=checkpoint callbacks.checkpoint.monitor=train_loss callbacks.checkpoint.checkpoint_dir_name=readme_resume_smoke trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
-```
-
-Resume from that checkpoint:
-
-```bash
-python train.py +experiment=simple trainer.max_epochs=2 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu resume_training=enabled resume_training.checkpoint_path=output/checkpoints/readme_resume_smoke/latest.pt
-```
 
 ## Reproducing the Results
 
@@ -188,12 +201,13 @@ survivalpfn/
   models/                    In-context transformer model and checkpoint loading
   prior/                     Synthetic survival priors and TabDPT-style table generation
   callbacks/                 Training callbacks
+  conf/                      Hydra training configuration
+  train.py                   Training command
   inference/
     data/                    Dataset loaders
     evaluate.py              SurvivalPFN dataset evaluation CLI
     paper.py                 Benchmark dataset groups and result schemas
     paper_results.py         Offline plotting for benchmark tables
-conf/                        Hydra training configuration
 results/paper/               Frozen benchmark result table
 tests/                       Unit and smoke tests
 ```
@@ -211,7 +225,7 @@ pytest -q tests/test_datasets.py
 pytest --integration -k "training or priors or time_transform"
 python examples/quickstart.py
 python -m survivalpfn.inference.paper_results --results results/paper/benchmark_results.csv --outdir output/plots
-python train.py +experiment=simple trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
+python -m survivalpfn.train +experiment=simple trainer.max_epochs=1 trainer.num_model_updates=1 trainer.num_agg=1 trainer.batch_size=4 num_workers=0 compile=false default_device=cpu
 ```
 
 ## Citation

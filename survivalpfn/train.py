@@ -369,7 +369,7 @@ def train(
             optimizer.train()
 
 
-@hydra.main(version_base=None, config_path="conf", config_name="train")
+@hydra.main(version_base=None, config_path="pkg://survivalpfn.conf", config_name="train")
 def main(conf: DictConfig):
 
     device = conf.default_device

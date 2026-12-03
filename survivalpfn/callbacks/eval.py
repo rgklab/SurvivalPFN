@@ -14,8 +14,6 @@ from survivalpfn.evaluation import (
     integrated_brier_score,
     nll_surv,
 )
-from survivalpfn.inference.data import SurvivalBenchmarkDataset
-from survivalpfn.inference.paper import PAPER_VALIDATION_DATASETS
 from survivalpfn.models import InContextModel
 from survivalpfn.survival_estimator import SurvivalEstimator
 
@@ -43,6 +41,18 @@ class EvalSurvival(Callback):
         frequency: int = 1,
         estimator_fitting_kwargs: Dict | None = None,
     ):
+        try:
+            from survivalpfn.inference.data import SurvivalBenchmarkDataset
+        except ModuleNotFoundError as exc:
+            if exc.name not in {"h5py", "pandas", "SurvSet"}:
+                raise
+            raise ImportError(
+                "Benchmark validation requires the benchmark extra. "
+                "From a checkout, run `python -m pip install '.[benchmark]'`."
+            ) from exc
+
+        from survivalpfn.inference.paper import PAPER_VALIDATION_DATASETS
+
         super().__init__(callback_name=callback_name)
         self.frequency = frequency
         eval_datasets_names = eval_datasets_names or PAPER_VALIDATION_DATASETS

@@ -16,10 +16,11 @@ def _to_plain_dict(value):
     if OmegaConf.is_config(value):
         return OmegaConf.to_container(value, resolve=True)
     if isinstance(value, dict):
-        return {
-            key: _to_plain_dict(item) if isinstance(item, dict) else item
-            for key, item in value.items()
-        }
+        return {key: _to_plain_dict(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_to_plain_dict(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_to_plain_dict(item) for item in value)
     return value
 
 
