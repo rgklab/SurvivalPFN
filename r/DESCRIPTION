@@ -23,7 +23,7 @@ Imports:
     utils,
     withr
 Suggests:
-    testthat (>= 3.1.4)
+    testthat (>= 3.1.7)
 SystemRequirements: For model inference only, Python (>= 3.11), the Python
     package survivalpfn (0.1.0), and a SurvivalPFN checkpoint.
 Encoding: UTF-8
