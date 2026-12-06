@@ -38,6 +38,8 @@ SurvivalPFN requires Python 3.11 or later and PyTorch 2.15 or later. Install a p
 python -m pip install survivalpfn
 ```
 
+For prediction from R, see the [SurvivalPFN R package](r/README.md).
+
 Install the training extra to use `survivalpfn-train`.
 
 ```bash

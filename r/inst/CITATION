@@ -1,0 +1,14 @@
+bibentry(
+  bibtype = "Article",
+  title = "SurvivalPFN: Amortizing Survival Prediction via In-Context Bayesian Inference",
+  author = c(
+    person("Shi-ang", "Qi"),
+    person("Vahid", "Balazadeh"),
+    person("Michael", "Cooper"),
+    person("Russell", "Greiner"),
+    person(c("Rahul", "G."), "Krishnan")
+  ),
+  journal = "arXiv preprint",
+  year = "2026",
+  doi = "10.48550/arXiv.2605.15488"
+)

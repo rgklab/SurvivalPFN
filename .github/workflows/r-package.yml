@@ -1,0 +1,75 @@
+name: R package
+
+on:
+  push:
+    branches: [main]
+    paths: ['r/**', '.github/workflows/r-package.yml']
+  pull_request:
+    paths: ['r/**', '.github/workflows/r-package.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: R CMD check (${{ matrix.os }}, R ${{ matrix.r }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, r: devel}
+          - {os: ubuntu-24.04, r: release}
+          - {os: macos-15, r: release}
+          - {os: windows-2025, r: release}
+    env:
+      RETICULATE_USE_MANAGED_VENV: "no"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: r
+          extra-packages: any::rcmdcheck
+          needs: check
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          working-directory: r
+
+  inference:
+    name: CPU inference (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    env:
+      R_USER_CACHE_DIR: ${{ runner.temp }}/survivalpfn-cache
+      RETICULATE_USE_MANAGED_VENV: "no"
+      OMP_NUM_THREADS: 2
+      OPENBLAS_NUM_THREADS: 2
+      MKL_NUM_THREADS: 2
+      VECLIB_MAXIMUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: r
+      - name: Install R wrapper
+        run: R CMD INSTALL r
+        shell: bash
+      - name: Set up CPU backend and checkpoint
+        run: Rscript --vanilla r/tools/integration.R setup
+      - name: Compare with Python in a fresh R session
+        run: Rscript --vanilla r/tools/integration.R predict
