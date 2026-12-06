@@ -1,0 +1,31 @@
+Package: survivalpfn
+Title: Prior-Data Fitted Network for Right-Censored Survival Prediction
+Version: 0.1.0
+Authors@R: c(
+    person("Shi-ang", "Qi", email = "shiang.qi7@gmail.com", role = c("aut", "cre")),
+    person("Vahid", "Balazadeh", role = "aut"))
+Description: Predicts event-time distributions from right-censored tabular data
+    using the prior-data fitted network of Qi et al. (2026)
+    <doi:10.48550/arXiv.2605.15488>. Provides matrix and formula interfaces
+    for median event times and survival probabilities. Model inference runs
+    locally through the 'survivalpfn' 'Python' package.
+License: Apache License (>= 2)
+URL: https://github.com/rgklab/SurvivalPFN, https://arxiv.org/abs/2605.15488
+BugReports: https://github.com/rgklab/SurvivalPFN/issues
+Depends: R (>= 4.1.0)
+Imports:
+    digest,
+    filelock,
+    reticulate (>= 1.47.0),
+    stats,
+    survival,
+    tools,
+    utils,
+    withr
+Suggests:
+    testthat (>= 3.1.7)
+SystemRequirements: For model inference only, Python (>= 3.11), the Python
+    package survivalpfn (0.1.0), and a SurvivalPFN checkpoint.
+Encoding: UTF-8
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3
